@@ -4,3 +4,6 @@ lib
 *.log 
 *.html
 __pycache__/
+build/
+setup.env
+.Xil/

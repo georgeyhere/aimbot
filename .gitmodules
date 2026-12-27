@@ -4,3 +4,6 @@
 [submodule "digilent/vivado-library"]
 	path = digilent/vivado-library
 	url = https://github.com/Digilent/vivado-library
+[submodule "dutchman"]
+	path = dutchman
+	url = https://github.com/georgeyhere/dutchman

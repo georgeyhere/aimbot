@@ -1,0 +1,24 @@
+name = "tpg_vdma"
+
+[tools]
+vivado = "2026.2"
+
+[device]
+part = "xc7z020clg400-1"
+board_part = "digilentinc.com:zybo-z7-20:part0:1.2"
+
+[repositories]
+boards = ["../../digilent/vivado-boards/new/board_files"]
+ip = ["../../digilent/vivado-library"]
+
+[sources]
+top = "tpg_vdma_bd_wrapper"
+block_designs = [{ script = "bd/tpg_vdma_bd.tcl", format = "exported" }]
+constraints = ["constr/tpg_vdma_pin.xdc"]
+
+[synth]
+directive = "default"
+resource_sharing = "auto"
+
+[phys_opt]
+enabled = true
