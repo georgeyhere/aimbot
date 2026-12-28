@@ -5,7 +5,7 @@ Monorepo for computer vision projects on Zynq 7000 (Digilent Zybo Z7-20).
 ## Requirements
 
 * Linux, GNU Make, Python 3.11+ (or Python 3.10 with `tomli`)
-* **Vivado 2026.2** for hardware builds and hardware checks/previews (via Dutchman)
+* **Vivado 2026.2** and **Vitis 2026.2** for hardware and application builds (via Dutchman)
 * **Vitis 2025.2** for the existing bare-metal application scripts (see [Application (Vitis, legacy flow)](#application-vitis-legacy-flow))
 
 ## Cloning
@@ -27,43 +27,44 @@ Hardware design and firmware demonstrating Xilinx VDMA, VTC, and TPG IP with HDM
 
 ### 1. Create and source `setup.env`
 
-Create `setup.env` in the repository root pointing to your Vivado 2026.2 installation (`setup.env` is git-ignored):
+Create `setup.env` in the repository root pointing to your Vivado and Vitis 2026.2 installations (`setup.env` is git-ignored):
 
 ```bash
 cat > setup.env <<'EOF'
 source "/path/to/Xilinx/2026.2/Vivado/settings64.sh"
+source "/path/to/Xilinx/2026.2/Vitis/settings64.sh"
 EOF
 ```
 
-Source it in each new shell before running checks or hardware builds:
+Source it in each new shell before building:
 
 ```bash
 source ./setup.env
 ```
 
-### 2. List, check, and build
+Dutchman runs whichever `vivado` and `vitis` are on `PATH` and does not compare them with the versions in `dutchman.toml`. The block design script needs Vivado 2026.2.
+
+### 2. List, preview, and build
 
 `tpg_vdma` is the only project, so `PROJECT=tpg_vdma` is optional.
 
 ```bash
-make list              # list discovered projects (no Xilinx tools needed)
-make check GOAL=hw     # validate config, workspace, and Vivado 2026.2 path
-make hw DRYRUN=1       # preview all stages and outputs without writing or launching Vivado
-make hw                # run all enabled stages in one Vivado session
+make list                  # list projects and any problems in their dutchman.toml
+make build DRYRUN=1        # preview stages and outputs without writing or launching tools
+make build                 # hardware: project through bitstream
+make build FLOW=all        # hardware and application
+make help                  # every target and flag
 ```
 
-### 3. Run a single stage
+A plain `make build` repeats the last selection saved by `make generate` or `make build`. Pass `FLOW=` or a stage range to change it.
 
-Individual stage targets run a single stage in a fresh Vivado process using the previous stage's recorded result (or `DCP=<file>` for `opt` onward):
+### 3. Run part of the hardware flow
+
+`START=` and `STOP=` choose an inclusive range from `project synth opt place phys_opt route bit`:
 
 ```bash
-make project
-make synth
-make opt
-make place
-make phys_opt
-make route
-make bit
+make build FLOW=hw STOP=synth
+make build FLOW=hw START=route STOP=bit
 ```
 
 `phys_opt` is enabled in `prj/tpg_vdma/dutchman.toml`.
@@ -72,13 +73,15 @@ make bit
 
 Generated artifacts land under `build/tpg_vdma/` (git-ignored):
 
-* Bitstream: `build/tpg_vdma/bit/tpg_vdma_bd_wrapper.bit`
-* Bit-inclusive XSA: `build/tpg_vdma/bit/tpg_vdma.xsa`
-* Metadata-only early XSA (written by `project`): `build/tpg_vdma/xsa/early.xsa`
-* Stage checkpoints and reports: `build/tpg_vdma/<stage>/`
-* Logs and run drivers: `build/tpg_vdma/logs/<run-id>/` and `build/tpg_vdma/scripts/<run-id>/`
+* Bitstream: `bit/tpg_vdma_bd_wrapper.bit`
+* Bit-inclusive XSA: `bit/tpg_vdma.xsa`
+* Metadata-only XSA used for the application: `xsa/early.xsa`
+* Application: `vitis/app_tpg_vdma_demo/build/app_tpg_vdma_demo.elf`
+* Stage checkpoints and reports: `<stage>/`
+* Generated scripts: `scripts/build.tcl` and `scripts/build.py`
+* Logs from the latest build only: `logs/`
 
-Use `DUTCHMAN_BUILD_DIR=<dir>` to keep a separate build root.
+Use `BUILD_DIR=<dir>` to keep a separate build root.
 
 ### 5. Clean
 
@@ -87,9 +90,20 @@ make clean DRYRUN=1    # preview removals
 make clean             # remove Dutchman-owned outputs under build/tpg_vdma/
 ```
 
+## Application Build (Dutchman)
+
+The bare-metal application is declared in `[platform]` and `[apps.app_tpg_vdma_demo]` in `prj/tpg_vdma/dutchman.toml`. It needs only the early XSA, so it can be built without waiting for synthesis:
+
+```bash
+make build FLOW=all STOP=project    # export the XSA, then build the application
+make build FLOW=sw                  # rebuild the application after editing its source
+```
+
+It has been compiled and linked, but not run on a board.
+
 ## Application (Vitis, legacy flow)
 
-The bare-metal application still uses the older Vitis scripts with the checked-in Vivado 2025.2 XSA (`prj/tpg_vdma/tpg_vdma.xsa`), not the Dutchman-generated XSA.
+The older Vitis scripts are kept for reference. They use the checked-in Vivado 2025.2 XSA (`prj/tpg_vdma/tpg_vdma.xsa`), and `make build FLOW=sw` replaces them.
 
 Both `setup.sh` and `scripts/vitis/build_app.sh` contain machine-specific paths:
 

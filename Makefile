@@ -1,5 +1,5 @@
 include dutchman/dutchman.mk
-DUTCHMAN_PROJECTS := prj/*
+PROJECTS := prj/*
 
 #####################
 # Vitis Misc Tasks  #
