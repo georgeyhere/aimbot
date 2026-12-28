@@ -6,7 +6,6 @@ Monorepo for computer vision projects on Zynq 7000 (Digilent Zybo Z7-20).
 
 * Linux, GNU Make, Python 3.11+ (or Python 3.10 with `tomli`)
 * **Vivado 2026.2** and **Vitis 2026.2** for hardware and application builds (via Dutchman)
-* **Vitis 2025.2** for the existing bare-metal application scripts (see [Application (Vitis, legacy flow)](#application-vitis-legacy-flow))
 
 ## Cloning
 
@@ -100,23 +99,3 @@ make build FLOW=sw                  # rebuild the application after editing its 
 ```
 
 It has been compiled and linked, but not run on a board.
-
-## Application (Vitis, legacy flow)
-
-The older Vitis scripts are kept for reference. They use the checked-in Vivado 2025.2 XSA (`prj/tpg_vdma/tpg_vdma.xsa`), and `make build FLOW=sw` replaces them.
-
-Both `setup.sh` and `scripts/vitis/build_app.sh` contain machine-specific paths:
-
-* `setup.sh` hardcodes `/tools/Xilinx/2025.2/...`.
-* `scripts/vitis/build_app.sh` hardcodes `/home/george/repos/aimbot/lib/...`.
-
-Update those paths for your machine before running the legacy Vitis targets:
-
-```bash
-source ./setup.sh
-make vitis_init PROJECT=tpg_vdma
-make vitis_build PROJECT=tpg_vdma APP=app_tpg_vdma_demo
-```
-
-The workspace is created at `lib/tpg_vdma_vitis`.
-
