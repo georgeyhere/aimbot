@@ -303,7 +303,7 @@ proc create_root_design { parentCell } {
     CONFIG.PCW_EN_EMIO_CD_SDIO1 {0} \
     CONFIG.PCW_EN_EMIO_ENET0 {0} \
     CONFIG.PCW_EN_EMIO_ENET1 {0} \
-    CONFIG.PCW_EN_EMIO_GPIO {0} \
+    CONFIG.PCW_EN_EMIO_GPIO {1} \
     CONFIG.PCW_EN_EMIO_I2C0 {0} \
     CONFIG.PCW_EN_EMIO_I2C1 {0} \
     CONFIG.PCW_EN_EMIO_MODEM_UART0 {0} \
@@ -365,7 +365,9 @@ proc create_root_design { parentCell } {
     CONFIG.PCW_GP1_NUM_READ_THREADS {4} \
     CONFIG.PCW_GP1_NUM_WRITE_THREADS {4} \
     CONFIG.PCW_GPIO_BASEADDR {0xE000A000} \
-    CONFIG.PCW_GPIO_EMIO_GPIO_ENABLE {0} \
+    CONFIG.PCW_GPIO_EMIO_GPIO_ENABLE {1} \
+    CONFIG.PCW_GPIO_EMIO_GPIO_IO {1} \
+    CONFIG.PCW_GPIO_EMIO_GPIO_WIDTH {1} \
     CONFIG.PCW_GPIO_HIGHADDR {0xE000AFFF} \
     CONFIG.PCW_GPIO_MIO_GPIO_ENABLE {1} \
     CONFIG.PCW_GPIO_MIO_GPIO_IO {MIO} \
@@ -774,6 +776,13 @@ proc create_root_design { parentCell } {
   # Create instance: rgb2dvi_0, and set properties
   set rgb2dvi_0 [ create_bd_cell -type ip -vlnv digilentinc.com:ip:rgb2dvi:1.4 rgb2dvi_0 ]
 
+  # Range 2 covers pixel clocks from 60 to 120 MHz. This must be a PLL: the only MMCM
+  # that can reach the HDMI pins is the one clk_wiz_0 needs for the board clock.
+  set_property -dict [list \
+    CONFIG.kClkPrimitive {PLL} \
+    CONFIG.kClkRange {2} \
+  ] $rgb2dvi_0
+
   # Create instance: axi_vdma_0, and set properties
   set axi_vdma_0 [ create_bd_cell -type ip -vlnv xilinx.com:ip:axi_vdma:6.3 axi_vdma_0 ]
   set_property -dict [list \
@@ -794,7 +803,12 @@ proc create_root_design { parentCell } {
 
   # Create instance: v_tc_0, and set properties
   set v_tc_0 [ create_bd_cell -type ip -vlnv xilinx.com:ip:v_tc:6.2 v_tc_0 ]
-  set_property CONFIG.VIDEO_MODE {1080p} $v_tc_0
+  # Nothing drives the detector. If it is enabled, the generator takes its settings
+  # from it until firmware selects the generator registers, and does not start.
+  set_property -dict [list \
+    CONFIG.VIDEO_MODE {720p} \
+    CONFIG.enable_detection {false} \
+  ] $v_tc_0
 
 
   # Create instance: v_axi4s_vid_out_0, and set properties
@@ -812,37 +826,36 @@ proc create_root_design { parentCell } {
 
 
   # Create instance: clk_wiz_0, and set properties
+  # 125 MHz / 5 * 37.125 = 928.125 MHz. Pixel clock /12.5 = 74.25 MHz, the exact
+  # 720p60 rate. Bus clock /7 = 132.589 MHz.
   set clk_wiz_0 [ create_bd_cell -type ip -vlnv xilinx.com:ip:clk_wiz:6.0 clk_wiz_0 ]
   set_property -dict [list \
     CONFIG.CLKIN1_JITTER_PS {80.0} \
-    CONFIG.CLKOUT1_JITTER {291.314} \
-    CONFIG.CLKOUT1_PHASE_ERROR {335.459} \
-    CONFIG.CLKOUT1_REQUESTED_OUT_FREQ {150.000} \
+    CONFIG.CLKOUT1_REQUESTED_OUT_FREQ {74.250} \
     CONFIG.CLKOUT1_USED {true} \
-    CONFIG.CLKOUT2_JITTER {304.177} \
-    CONFIG.CLKOUT2_PHASE_ERROR {335.459} \
-    CONFIG.CLKOUT2_REQUESTED_OUT_FREQ {120.000} \
+    CONFIG.CLKOUT2_REQUESTED_OUT_FREQ {132.589} \
     CONFIG.CLKOUT2_USED {true} \
     CONFIG.CLK_IN1_BOARD_INTERFACE {sys_clock} \
-    CONFIG.CLK_OUT1_PORT {bus_clk} \
-    CONFIG.CLK_OUT2_PORT {pixel_clk} \
-    CONFIG.MMCM_CLKFBOUT_MULT_F {24.000} \
+    CONFIG.CLK_OUT1_PORT {pixel_clk} \
+    CONFIG.CLK_OUT2_PORT {bus_clk} \
+    CONFIG.MMCM_CLKFBOUT_MULT_F {37.125} \
     CONFIG.MMCM_CLKIN1_PERIOD {8.0} \
     CONFIG.MMCM_CLKIN2_PERIOD {10.0} \
-    CONFIG.MMCM_CLKOUT0_DIVIDE_F {4.000} \
-    CONFIG.MMCM_CLKOUT1_DIVIDE {5} \
+    CONFIG.MMCM_CLKOUT0_DIVIDE_F {12.500} \
+    CONFIG.MMCM_CLKOUT1_DIVIDE {7} \
     CONFIG.MMCM_DIVCLK_DIVIDE {5} \
     CONFIG.NUM_OUT_CLKS {2} \
+    CONFIG.OVERRIDE_MMCM {true} \
     CONFIG.RESET_PORT {resetn} \
     CONFIG.RESET_TYPE {ACTIVE_LOW} \
   ] $clk_wiz_0
 
 
-  # Create instance: rst_clk_wiz_0_150M, and set properties
-  set rst_clk_wiz_0_150M [ create_bd_cell -type ip -vlnv xilinx.com:ip:proc_sys_reset:5.0 rst_clk_wiz_0_150M ]
+  # Create instance: rst_bus_clk, and set properties
+  set rst_bus_clk [ create_bd_cell -type ip -vlnv xilinx.com:ip:proc_sys_reset:5.0 rst_bus_clk ]
 
-  # Create instance: rst_clk_wiz_0_120M, and set properties
-  set rst_clk_wiz_0_120M [ create_bd_cell -type ip -vlnv xilinx.com:ip:proc_sys_reset:5.0 rst_clk_wiz_0_120M ]
+  # Create instance: rst_pixel_clk, and set properties
+  set rst_pixel_clk [ create_bd_cell -type ip -vlnv xilinx.com:ip:proc_sys_reset:5.0 rst_pixel_clk ]
 
   # Create interface connections
   connect_bd_intf_net -intf_net axi_mem_intercon_M00_AXI [get_bd_intf_pins axi_mem_intercon/M00_AXI] [get_bd_intf_pins processing_system7_0/S_AXI_HP0]
@@ -883,26 +896,26 @@ proc create_root_design { parentCell } {
   [get_bd_pins ps7_0_axi_periph/M00_ACLK] \
   [get_bd_pins ps7_0_axi_periph/M01_ACLK] \
   [get_bd_pins ps7_0_axi_periph/M02_ACLK] \
-  [get_bd_pins rst_clk_wiz_0_150M/slowest_sync_clk] \
+  [get_bd_pins rst_bus_clk/slowest_sync_clk] \
   [get_bd_pins v_tc_0/s_axi_aclk] \
   [get_bd_pins v_tpg_0/ap_clk]
   connect_bd_net -net clk_wiz_0_locked  [get_bd_pins clk_wiz_0/locked] \
-  [get_bd_pins rst_clk_wiz_0_120M/dcm_locked] \
-  [get_bd_pins rst_clk_wiz_0_150M/dcm_locked] \
+  [get_bd_pins rst_pixel_clk/dcm_locked] \
+  [get_bd_pins rst_bus_clk/dcm_locked] \
   [get_bd_pins v_axi4s_vid_out_0/aclken] \
   [get_bd_pins v_tc_0/s_axi_aclken]
   connect_bd_net -net clk_wiz_0_pixel_clk  [get_bd_pins clk_wiz_0/pixel_clk] \
   [get_bd_pins rgb2dvi_0/PixelClk] \
   [get_bd_pins axi_vdma_0/m_axis_mm2s_aclk] \
-  [get_bd_pins rst_clk_wiz_0_120M/slowest_sync_clk] \
+  [get_bd_pins rst_pixel_clk/slowest_sync_clk] \
   [get_bd_pins v_axi4s_vid_out_0/aclk] \
   [get_bd_pins v_tc_0/clk]
   connect_bd_net -net processing_system7_0_FCLK_RESET0_N  [get_bd_pins processing_system7_0/FCLK_RESET0_N] \
   [get_bd_pins clk_wiz_0/resetn] \
-  [get_bd_pins rst_clk_wiz_0_120M/ext_reset_in] \
-  [get_bd_pins rst_clk_wiz_0_120M/aux_reset_in] \
-  [get_bd_pins rst_clk_wiz_0_150M/ext_reset_in]
-  connect_bd_net -net rst_clk_wiz_0_100M_peripheral_aresetn  [get_bd_pins rst_clk_wiz_0_150M/peripheral_aresetn] \
+  [get_bd_pins rst_pixel_clk/ext_reset_in] \
+  [get_bd_pins rst_pixel_clk/aux_reset_in] \
+  [get_bd_pins rst_bus_clk/ext_reset_in]
+  connect_bd_net -net rst_bus_clk_peripheral_aresetn  [get_bd_pins rst_bus_clk/peripheral_aresetn] \
   [get_bd_pins axi_mem_intercon/ARESETN] \
   [get_bd_pins axi_mem_intercon/S00_ARESETN] \
   [get_bd_pins axi_mem_intercon/M00_ARESETN] \
@@ -915,15 +928,18 @@ proc create_root_design { parentCell } {
   [get_bd_pins ps7_0_axi_periph/M02_ARESETN] \
   [get_bd_pins v_tc_0/s_axi_aresetn] \
   [get_bd_pins v_tpg_0/ap_rst_n]
-  connect_bd_net -net rst_clk_wiz_0_120M_peripheral_aresetn  [get_bd_pins rst_clk_wiz_0_120M/peripheral_aresetn] \
+  connect_bd_net -net rst_pixel_clk_peripheral_aresetn  [get_bd_pins rst_pixel_clk/peripheral_aresetn] \
   [get_bd_pins v_axi4s_vid_out_0/aresetn] \
   [get_bd_pins v_tc_0/resetn]
-  connect_bd_net -net rst_clk_wiz_0_120M_peripheral_reset  [get_bd_pins rst_clk_wiz_0_120M/peripheral_reset] \
+  connect_bd_net -net rst_pixel_clk_peripheral_reset  [get_bd_pins rst_pixel_clk/peripheral_reset] \
   [get_bd_pins rgb2dvi_0/aRst]
+  # Firmware reads this as EMIO GPIO 0.
+  connect_bd_net -net v_axi4s_vid_out_0_locked  [get_bd_pins v_axi4s_vid_out_0/locked] \
+  [get_bd_pins processing_system7_0/GPIO_I]
   connect_bd_net -net v_axi4s_vid_out_0_sof_state_out  [get_bd_pins v_axi4s_vid_out_0/sof_state_out] \
   [get_bd_pins v_tc_0/sof_state]
   connect_bd_net -net v_axi4s_vid_out_0_vtg_ce  [get_bd_pins v_axi4s_vid_out_0/vtg_ce] \
-  [get_bd_pins v_tc_0/clken]
+  [get_bd_pins v_tc_0/gen_clken]
   connect_bd_net -net xlconcat_0_dout  [get_bd_pins xlconcat_0/dout] \
   [get_bd_pins processing_system7_0/IRQ_F2P]
 
