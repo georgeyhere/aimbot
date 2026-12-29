@@ -7,4 +7,6 @@ __pycache__/
 build/
 setup.env
 .Xil/
+.venv/
+.pytest_cache/
 docs/superpowers/

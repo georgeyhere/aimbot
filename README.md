@@ -20,6 +20,9 @@ git submodule update --init --recursive
 ### `tpg_vdma`
 Hardware design and firmware demonstrating Xilinx VDMA, VTC, and TPG IP with HDMI output via Digilent RGB2DVI IP. Configuration lives in `prj/tpg_vdma/dutchman.toml`.
 
+### `ps_gpio`
+Smoke test for the build tools and the board: a serial greeting (`uart_hello`) and an LED chaser (`led_chase`). It builds the Zybo example that ships with Dutchman; only `prj/ps_gpio/dutchman.toml` is ours.
+
 ## Hardware Build (Dutchman)
 
 > **Status:** The Vivado 2026.2 build completes and produces the bitstream and XSA, but timing is not met (WNS `-0.006 ns` in `v_tpg_0`; pulse width `-0.489 ns` on the `rgb2dvi` 600 MHz serial clock). The bitstream and application have been loaded onto a Zybo Z7-20 over JTAG, where the application starts and initializes the VDMA, VTC and TPG. HDMI output has not been tested. Because timing is not met, do not rely on the bitstream beyond bring-up. Check `build/tpg_vdma/route/route_timing.rpt` after routing, because Dutchman's summary does not show pulse-width slack. A full build takes about 10 minutes, with memory use peaking near 12 GB.
@@ -45,7 +48,7 @@ Dutchman runs whichever `vivado` and `vitis` are on `PATH` and does not compare 
 
 ### 2. List, preview, and build
 
-`tpg_vdma` is the only project, so `PROJECT=tpg_vdma` is optional.
+`tpg_vdma` is the default project. Add `PROJECT=ps_gpio` to any command for the other one.
 
 ```bash
 make list                  # list projects and any problems in their dutchman.toml
@@ -99,3 +102,80 @@ make build FLOW=sw                  # rebuild the application after editing its 
 ```
 
 On a Zybo Z7-20 it prints a greeting and one success line each for the VDMA, VTC and TPG on the USB serial console (115200 baud), then returns. It does not start video output.
+
+## Running on a board
+
+These commands load a finished build onto a Zybo Z7-20 connected over USB. They use [labgrid](https://labgrid.readthedocs.io/) and never build anything themselves. Nothing is written to flash, so the application is gone after a reset or power cycle.
+
+On Linux, the board needs AMD's cable udev rules, and your user needs access to its serial port (usually the `dialout` group).
+
+### Smoke test: `ps_gpio`
+
+Start here with a new board or machine. Connect the Zybo's USB port (`PROG/UART`), switch the board on, and run these from the repository root:
+
+```bash
+source ./setup.env                                         # puts vivado, vitis and xsdb on PATH
+make hw-setup                                              # once: install labgrid into .venv
+make build PROJECT=ps_gpio FLOW=all                        # about 5 minutes
+make hw-test PROJECT=ps_gpio                               # load both applications, check their output
+make hw-test PROJECT=ps_gpio APP=led_chase INTERACTIVE=1   # watch the four LEDs light up in turn
+```
+
+`make hw-test` loads each application, checks its console output and exits. With `INTERACTIVE=1` it loads one application and shows its console until Ctrl-C, so choose with `APP=uart_hello` or `APP=led_chase`. The check covers only the console, so look at the board to confirm the LEDs.
+
+### Example: `tpg_vdma`
+
+With the same setup done:
+
+```bash
+make build FLOW=all          # build the bitstream and application, about 12 minutes
+make hw-test                 # load both and check the console output
+make hw-test INTERACTIVE=1   # load both and show the console
+```
+
+In the interactive console, the application reports each block it initializes:
+
+```text
+app_tpg_vdma_demo is running. Ctrl-C closes the console and leaves it running.
+Hello World app_tpg_vdma_demo!
+VDMA initialized successfully!
+VTC initialized successfully!
+TPG initialized successfully!
+```
+
+It then returns without starting video, so nothing appears on HDMI. Press Ctrl-C to close the console.
+
+After editing the application in `prj/tpg_vdma/sw/app_tpg_vdma/src/`, rebuild only that and run it again:
+
+```bash
+make build FLOW=sw
+make hw-test
+```
+
+### Debugging
+
+Use `DEBUG=1` to stop at `main` and open an `xsdb` prompt. It implies `INTERACTIVE=1`:
+
+```bash
+make hw-test DEBUG=1
+```
+
+```text
+xsdb% bt               # show where the processor stopped
+xsdb% nxt              # step over one source line
+xsdb% con              # continue
+xsdb% exit
+```
+
+The console goes to `build/board/tpg_vdma-console.log`. Follow it from another terminal with `tail -f`.
+
+### Options and limits
+
+* `PROJECT=<name>` and `APP=<name>` choose what to load. `BUILD_DIR=<dir>` uses another build root.
+* `BOARD=<file>` selects another board file. `board/zybo.yaml` explains when you need one.
+* `INTERACTIVE=1` only shows output; it does not send what you type to the application.
+* Dutchman does not record which hardware an application was built for. After changing the hardware, rebuild both with `FLOW=all`.
+* While in use, `xsdb` starts a debug server that other machines on the network can reach. Use a trusted network.
+* labgrid comes from [a fork](https://github.com/georgeyhere/labgrid/tree/xsdb-driver) that adds a driver for `xsdb`.
+
+Tests that need no board run with `.venv/bin/python -m pytest`.
