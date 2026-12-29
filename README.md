@@ -1,69 +1,101 @@
-
-
 # aimbot
 
-This is a sort of monorepo containing various projects pertaining to CV on Zynq 7000 (specifically Digilent Zybo Z7-20).
+Monorepo for computer vision projects on Zynq 7000 (Digilent Zybo Z7-20).
 
-## Dependencies
-* Ubuntu 22.04 
-* Vivado 2025.2
-* Vitis 2025.2
+## Requirements
+
+* Linux, GNU Make, Python 3.11+ (or Python 3.10 with `tomli`)
+* **Vivado 2026.2** and **Vitis 2026.2** for hardware and application builds (via Dutchman)
 
 ## Cloning
 
-This repository uses git submodules. 
-Either clone with `--recursive`, or initialize submodules with:
+This repository uses git submodules (`digilent/vivado-boards`, `digilent/vivado-library`, and `dutchman`). Clone with `--recursive`, or initialize them afterwards:
 
 ```bash
 git submodule update --init --recursive
 ```
 
+## Projects
 
-## Projects in this Repo
+### `tpg_vdma`
+Hardware design and firmware demonstrating Xilinx VDMA, VTC, and TPG IP with HDMI output via Digilent RGB2DVI IP. Configuration lives in `prj/tpg_vdma/dutchman.toml`.
 
-### tpg_vdma
-HW design + FW demonstrating Xilinx VDMA, VTC, and TPG IP usage with HDMI output via Digilent RGB2DVI IP.
+## Hardware Build (Dutchman)
 
-Bare-metal and Petalinux apps planned.
+> **Status:** The Vivado 2026.2 build completes and produces the bitstream and XSA, but timing is not met (WNS `-0.006 ns` in `v_tpg_0`; pulse width `-0.489 ns` on the `rgb2dvi` 600 MHz serial clock). The bitstream and application have been loaded onto a Zybo Z7-20 over JTAG, where the application starts and initializes the VDMA, VTC and TPG. HDMI output has not been tested. Because timing is not met, do not rely on the bitstream beyond bring-up. Check `build/tpg_vdma/route/route_timing.rpt` after routing, because Dutchman's summary does not show pulse-width slack. A full build takes about 10 minutes, with memory use peaking near 12 GB.
 
-## Run Flow
+### 1. Create and source `setup.env`
 
-Setup the environment. You may need to edit it to point to your Vivado install path. 
-
-This is required before proceeding with either of the steps below.
+Create `setup.env` in the repository root pointing to your Vivado and Vitis 2026.2 installations (`setup.env` is git-ignored):
 
 ```bash
-source ./setup.sh
+cat > setup.env <<'EOF'
+source "/path/to/Xilinx/2026.2/Vivado/settings64.sh"
+source "/path/to/Xilinx/2026.2/Vitis/settings64.sh"
+EOF
 ```
 
-### Running FW
-To regenerate the Vitis workspace (BSP + applications) using the prebuilt `.xsa` and sources under `prj/tpg_vdma`:
+Source it in each new shell before building:
+
 ```bash
-make vitis_init PROJECT=tpg_vdma
+source ./setup.env
 ```
 
-The workspace will be created at `lib/tpg_vdma_vitis`.
+Dutchman runs whichever `vivado` and `vitis` are on `PATH` and does not compare them with the versions in `dutchman.toml`. The block design script needs Vivado 2026.2.
 
-To build application `app_tpg_vdma_demo`:
+### 2. List, preview, and build
+
+`tpg_vdma` is the only project, so `PROJECT=tpg_vdma` is optional.
+
 ```bash
-make vitis_build PROJECT=tpg_vdma APP=app_tpg_vdma_demo
+make list                  # list projects and any problems in their dutchman.toml
+make build DRYRUN=1        # preview stages and outputs without writing or launching tools
+make build                 # hardware: project through bitstream
+make build FLOW=all        # hardware and application
+make help                  # every target and flag
 ```
 
-### Regenerating HW design
-To recreate Vivado project and regenerate XSA:
+A plain `make build` repeats the last selection saved by `make generate` or `make build`. Pass `FLOW=` or a stage range to change it.
+
+### 3. Run part of the hardware flow
+
+`START=` and `STOP=` choose an inclusive range from `project synth opt place phys_opt route bit`:
+
 ```bash
-make project PROJECT=tpg_vdma
+make build FLOW=hw STOP=synth
+make build FLOW=hw START=route STOP=bit
 ```
 
-To recreate Vivado project without kicking synthesis / PnR runs:
+`phys_opt` is enabled in `prj/tpg_vdma/dutchman.toml`.
+
+### 4. Outputs
+
+Generated artifacts land under `build/tpg_vdma/` (git-ignored):
+
+* Bitstream: `bit/tpg_vdma_bd_wrapper.bit`
+* Bit-inclusive XSA: `bit/tpg_vdma.xsa`
+* Metadata-only XSA used for the application: `xsa/early.xsa`
+* Application: `vitis/app_tpg_vdma_demo/build/app_tpg_vdma_demo.elf`
+* Stage checkpoints and reports: `<stage>/`
+* Generated scripts: `scripts/build.tcl` and `scripts/build.py`
+* Logs from the latest build only: `logs/`
+
+Use `BUILD_DIR=<dir>` to keep a separate build root.
+
+### 5. Clean
+
 ```bash
-make project PROJECT=tpg_vdma STOP_AFTER=xdc
+make clean DRYRUN=1    # preview removals
+make clean             # remove Dutchman-owned outputs under build/tpg_vdma/
 ```
 
-To run Vivado flow in GUI mode, set GUI=1:
+## Application Build (Dutchman)
+
+The bare-metal application is declared in `[platform]` and `[apps.app_tpg_vdma_demo]` in `prj/tpg_vdma/dutchman.toml`. It needs only the early XSA, so it can be built without waiting for synthesis:
+
 ```bash
-make project PROJECT=tpg_vdma STOP_AFTER=xdc GUI=1
+make build FLOW=all STOP=project    # export the XSA, then build the application
+make build FLOW=sw                  # rebuild the application after editing its source
 ```
 
-
-
+On a Zybo Z7-20 it prints a greeting and one success line each for the VDMA, VTC and TPG on the USB serial console (115200 baud), then returns. It does not start video output.
