@@ -154,10 +154,10 @@ make hw-test
 
 ### Debugging
 
-Add `DEBUG=1` to stop at `main` and open an `xsdb` prompt:
+Use `DEBUG=1` to stop at `main` and open an `xsdb` prompt. It implies `INTERACTIVE=1`:
 
 ```bash
-make hw-test INTERACTIVE=1 DEBUG=1
+make hw-test DEBUG=1
 ```
 
 ```text

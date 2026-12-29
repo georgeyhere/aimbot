@@ -17,9 +17,9 @@ hw-setup:
 	$(BOARD_PYTHON) -m pip install --quiet -r board/requirements.txt
 
 # Checks the console output, or hands the console to you with INTERACTIVE=1.
+# DEBUG=1 opens an xsdb prompt instead and implies INTERACTIVE=1.
 hw-test: $(BOARD_PYTHON)
-	$(if $(call board_flag,DEBUG),$(if $(call board_flag,INTERACTIVE),,$(error DEBUG=1 needs INTERACTIVE=1)))
-	@$(BOARD_PYTHON) $(if $(call board_flag,INTERACTIVE),$(board_interactive),$(board_check)) \
+	@$(BOARD_PYTHON) $(if $(call board_flag,INTERACTIVE)$(call board_flag,DEBUG),$(board_interactive),$(board_check)) \
 		$(call board_option,BUILD_DIR,--build-dir)
 
 board_interactive = board/board.py --project '$(board_project)' $(call board_option,APP,--app) \

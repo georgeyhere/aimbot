@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Load a Dutchman build onto a board and show its console, or debug it.
 
-Normally called through "make hw-test INTERACTIVE=1", with DEBUG=1 to debug.
+Normally called through "make hw-test INTERACTIVE=1", or DEBUG=1 to debug.
 """
 
 import argparse
