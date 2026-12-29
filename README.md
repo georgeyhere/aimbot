@@ -48,25 +48,25 @@ Dutchman runs whichever `vivado` and `vitis` are on `PATH` and does not compare 
 
 ### 2. List, preview, and build
 
-`tpg_vdma` is the default project. Add `PROJECT=ps_gpio` to any command for the other one.
+Name the project with `PROJECT=<name>` in every command that uses one. The commands below use `tpg_vdma`; use `PROJECT=ps_gpio` for the other one. If you leave it out, the Makefile uses `tpg_vdma`.
 
 ```bash
-make list                  # list projects and any problems in their dutchman.toml
-make build DRYRUN=1        # preview stages and outputs without writing or launching tools
-make build                 # hardware: project through bitstream
-make build FLOW=all        # hardware and application
-make help                  # every target and flag
+make list                              # list projects and any problems in their dutchman.toml
+make build PROJECT=tpg_vdma DRYRUN=1   # preview stages and outputs without writing or launching tools
+make build PROJECT=tpg_vdma            # hardware: project through bitstream
+make build PROJECT=tpg_vdma FLOW=all   # hardware and application
+make help                              # every target and flag
 ```
 
-A plain `make build` repeats the last selection saved by `make generate` or `make build`. Pass `FLOW=` or a stage range to change it.
+Without `FLOW=` or a stage range, `make build` repeats the last selection saved for that project by `make generate` or `make build`.
 
 ### 3. Run part of the hardware flow
 
 `START=` and `STOP=` choose an inclusive range from `project synth opt place phys_opt route bit`:
 
 ```bash
-make build FLOW=hw STOP=synth
-make build FLOW=hw START=route STOP=bit
+make build PROJECT=tpg_vdma FLOW=hw STOP=synth
+make build PROJECT=tpg_vdma FLOW=hw START=route STOP=bit
 ```
 
 `phys_opt` is enabled in `prj/tpg_vdma/dutchman.toml`.
@@ -88,8 +88,8 @@ Use `BUILD_DIR=<dir>` to keep a separate build root.
 ### 5. Clean
 
 ```bash
-make clean DRYRUN=1    # preview removals
-make clean             # remove Dutchman-owned outputs under build/tpg_vdma/
+make clean PROJECT=tpg_vdma DRYRUN=1   # preview removals
+make clean PROJECT=tpg_vdma            # remove Dutchman-owned outputs under build/tpg_vdma/
 ```
 
 ## Application Build (Dutchman)
@@ -97,8 +97,8 @@ make clean             # remove Dutchman-owned outputs under build/tpg_vdma/
 The bare-metal application is declared in `[platform]` and `[apps.app_tpg_vdma_demo]` in `prj/tpg_vdma/dutchman.toml`. It needs only the early XSA, so it can be built without waiting for synthesis:
 
 ```bash
-make build FLOW=all STOP=project    # export the XSA, then build the application
-make build FLOW=sw                  # rebuild the application after editing its source
+make build PROJECT=tpg_vdma FLOW=all STOP=project   # export the XSA, then build the application
+make build PROJECT=tpg_vdma FLOW=sw                 # rebuild the application after editing its source
 ```
 
 It starts the video, tests it and prints a report on the USB serial console (115200 baud). See [Example: `tpg_vdma`](#example-tpg_vdma).
@@ -128,9 +128,9 @@ make hw-test PROJECT=ps_gpio APP=led_chase INTERACTIVE=1   # watch the four LEDs
 With the same setup done:
 
 ```bash
-make build FLOW=all          # build the bitstream and application, about 12 minutes
-make hw-test                 # load both and check the self-test report
-make hw-test INTERACTIVE=1   # load both and show the report
+make build PROJECT=tpg_vdma FLOW=all          # build the bitstream and application, about 12 minutes
+make hw-test PROJECT=tpg_vdma                 # load both and check the self-test report
+make hw-test PROJECT=tpg_vdma INTERACTIVE=1   # load both and show the report
 ```
 
 The application starts the video and then checks it:
@@ -161,8 +161,8 @@ Self-test finished: 6 of 6 checks passed
 After editing the application in `prj/tpg_vdma/sw/app_tpg_vdma/src/`, rebuild only that and run it again:
 
 ```bash
-make build FLOW=sw
-make hw-test
+make build PROJECT=tpg_vdma FLOW=sw
+make hw-test PROJECT=tpg_vdma
 ```
 
 ### Debugging
@@ -170,7 +170,7 @@ make hw-test
 Use `DEBUG=1` to stop at `main` and open an `xsdb` prompt. It implies `INTERACTIVE=1`:
 
 ```bash
-make hw-test DEBUG=1
+make hw-test PROJECT=tpg_vdma DEBUG=1
 ```
 
 ```text
