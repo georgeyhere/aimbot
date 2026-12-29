@@ -1,3 +1,3 @@
 # Only needed to use a board, not to build. Install with "make hw-setup".
 # Our labgrid fork adds XSDBDriver, which loads and debugs Zynq-7000 boards.
-labgrid @ git+https://github.com/georgeyhere/labgrid@50e3579fbef05548aafe04269a0aecd017cb31a1
+labgrid @ git+https://github.com/georgeyhere/labgrid@21e5b3970d386aaafd29316b681891391bc18e57
