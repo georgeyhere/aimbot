@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Load a Dutchman build onto a board and show its console, or debug it.
 
-Normally called through "make run" and "make debug".
+Normally called through "make hw-run" and "make hw-debug".
 """
 
 import argparse

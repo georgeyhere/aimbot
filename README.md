@@ -114,22 +114,22 @@ On Linux, the board needs AMD's cable udev rules, and your user needs access to 
 Start here with a new board or machine. Connect the Zybo's USB port (`PROG/UART`), switch the board on, and run these from the repository root:
 
 ```bash
-source ./setup.env                       # puts vivado, vitis and xsdb on PATH
-make hw-setup                            # once: install labgrid into .venv
-make build PROJECT=ps_gpio FLOW=all      # about 5 minutes
-make hw-test PROJECT=ps_gpio             # load both applications, check their output
-make run PROJECT=ps_gpio APP=led_chase   # watch the four LEDs light up in turn
+source ./setup.env                          # puts vivado, vitis and xsdb on PATH
+make hw-setup                               # once: install labgrid into .venv
+make build PROJECT=ps_gpio FLOW=all         # about 5 minutes
+make hw-test PROJECT=ps_gpio                # load both applications, check their output
+make hw-run PROJECT=ps_gpio APP=led_chase   # watch the four LEDs light up in turn
 ```
 
-`ps_gpio` has two applications, so `run` and `debug` need `APP=uart_hello` or `APP=led_chase`. `hw-test` checks only the console, so look at the board to confirm the LEDs.
+`ps_gpio` has two applications, so `hw-run` and `hw-debug` need `APP=uart_hello` or `APP=led_chase`. `hw-test` checks only the console, so look at the board to confirm the LEDs.
 
 ### Example: `tpg_vdma`
 
 With the same setup done:
 
 ```bash
-make build FLOW=all    # build the bitstream and application, about 12 minutes
-make run               # load both and show the console
+make build FLOW=all   # build the bitstream and application, about 12 minutes
+make hw-run           # load both and show the console
 ```
 
 After the loading messages, the application reports each block it initializes:
@@ -148,7 +148,7 @@ After editing the application in `prj/tpg_vdma/sw/app_tpg_vdma/src/`, rebuild on
 
 ```bash
 make build FLOW=sw
-make run
+make hw-run
 ```
 
 To check the same four lines automatically:
@@ -159,7 +159,7 @@ make hw-test
 
 ### Debugging
 
-`make debug` loads both, stops at `main` and opens an `xsdb` prompt:
+`make hw-debug` loads both, stops at `main` and opens an `xsdb` prompt:
 
 ```text
 xsdb% bt               # show where the processor stopped
@@ -174,7 +174,7 @@ The console goes to `build/board/tpg_vdma-console.log`. Follow it from another t
 
 * `PROJECT=<name>` and `APP=<name>` choose what to load. `BUILD_DIR=<dir>` uses another build root.
 * `BOARD=<file>` selects another board file. `board/zybo.yaml` explains when you need one.
-* `make run` only shows output; it does not send what you type to the application.
+* `make hw-run` only shows output; it does not send what you type to the application.
 * Dutchman does not record which hardware an application was built for. After changing the hardware, rebuild both with `FLOW=all`.
 * While in use, `xsdb` starts a debug server that other machines on the network can reach. Use a trusted network.
 * labgrid comes from [a fork](https://github.com/georgeyhere/labgrid/tree/xsdb-driver) that adds a driver for `xsdb`.

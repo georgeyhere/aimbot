@@ -10,13 +10,13 @@ board_project = $(or $(PROJECT),$(DEFAULT_PROJECT))
 # As in dutchman.mk, a value from the shell's environment does not count.
 board_option = $(if $(filter undefined environment%,$(origin $(1))),,$(if $($(1)),$(2) '$(subst ','\'',$($(1)))'))
 
-.PHONY: hw-setup run debug hw-test
+.PHONY: hw-setup hw-run hw-debug hw-test
 hw-setup:
 	$(PYTHON) -m venv .venv
 	$(BOARD_PYTHON) -m pip install --quiet -r board/requirements.txt
 
-run debug: $(BOARD_PYTHON)
-	@$(BOARD_PYTHON) board/board.py $@ $(call board_option,BOARD,--board) --project '$(board_project)' \
+hw-run hw-debug: $(BOARD_PYTHON)
+	@$(BOARD_PYTHON) board/board.py $(@:hw-%=%) $(call board_option,BOARD,--board) --project '$(board_project)' \
 		$(call board_option,APP,--app) $(call board_option,BUILD_DIR,--build-dir)
 
 hw-test: $(BOARD_PYTHON)
