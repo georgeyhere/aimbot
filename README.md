@@ -22,7 +22,7 @@ Hardware design and firmware demonstrating Xilinx VDMA, VTC, and TPG IP with HDM
 
 ## Hardware Build (Dutchman)
 
-> **Status:** The Vivado 2026.2 build completes and produces the bitstream and XSA, but timing is not met (WNS `-0.006 ns` in `v_tpg_0`; pulse width `-0.489 ns` on the `rgb2dvi` 600 MHz serial clock), and the output has not been tested on a board. Do not treat the generated bitstream as ready for hardware. Check `build/tpg_vdma/route/route_timing.rpt` after routing, because Dutchman's summary does not show pulse-width slack. A full build took about 10 minutes on the pilot host, with memory use peaking near 12 GB (summed RSS across the Vivado processes, so shared pages may be counted more than once).
+> **Status:** The Vivado 2026.2 build completes and produces the bitstream and XSA, but timing is not met (WNS `-0.006 ns` in `v_tpg_0`; pulse width `-0.489 ns` on the `rgb2dvi` 600 MHz serial clock). The bitstream and application have been loaded onto a Zybo Z7-20 over JTAG, where the application starts and initializes the VDMA, VTC and TPG. HDMI output has not been tested. Because timing is not met, do not rely on the bitstream beyond bring-up. Check `build/tpg_vdma/route/route_timing.rpt` after routing, because Dutchman's summary does not show pulse-width slack. A full build took about 10 minutes on the pilot host, with memory use peaking near 12 GB (summed RSS across the Vivado processes, so shared pages may be counted more than once).
 
 ### 1. Create and source `setup.env`
 
@@ -98,4 +98,4 @@ make build FLOW=all STOP=project    # export the XSA, then build the application
 make build FLOW=sw                  # rebuild the application after editing its source
 ```
 
-It has been compiled and linked, but not run on a board.
+On a Zybo Z7-20 it prints a greeting and one success line each for the VDMA, VTC and TPG on the USB serial console (115200 baud), then returns. It does not start video output.

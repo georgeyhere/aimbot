@@ -1,7 +1,8 @@
 # Dutchman pilot feedback
 
 Pilot of [Dutchman](https://github.com/georgeyhere/dutchman) on `tpg_vdma` (Zybo
-Z7-20, Vivado and Vitis 2026.2). One project on one machine, never run on a board.
+Z7-20, Vivado and Vitis 2026.2). One project on one machine. The `1d3e1cc` bitstream
+and application start correctly on the board; HDMI output is untested.
 File references are to Dutchman `1d3e1cc`, the version tested here most recently.
 
 ## Result at `1d3e1cc`
