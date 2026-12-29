@@ -189,11 +189,6 @@ def main(argv=None):
             cause = e.__cause__ if isinstance(e, StrategyError) and e.__cause__ else e
             if isinstance(cause, NoResourceFoundError):
                 sys.exit("error: board not found. Is it connected over USB and switched on?")
-            if isinstance(cause, subprocess.CalledProcessError):
-                output = cause.output or b""
-                if isinstance(output, bytes):
-                    output = output.decode(errors="replace")
-                sys.exit(f"error: xsdb failed with exit code {cause.returncode}\n{output}".rstrip())
             sys.exit(f"error: {cause}")
 
 
