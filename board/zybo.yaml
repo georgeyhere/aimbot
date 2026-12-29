@@ -1,0 +1,22 @@
+# Digilent Zybo Z7-20 connected over USB.
+#
+# This finds the board by its USB model name. If several Digilent boards are
+# connected, copy this file, add ID_SERIAL_SHORT to both matches and set the same
+# serial on XSDBDriver, then pass the copy with BOARD=<file>.
+targets:
+  main:
+    resources:
+      USBDebugger:
+        match:
+          ID_MODEL: Digilent_Adept_USB_Device
+      USBSerialPort:
+        match:
+          ID_MODEL: Digilent_Adept_USB_Device
+          ID_USB_INTERFACE_NUM: '01'
+        speed: 115200
+    drivers:
+      XSDBDriver: {}
+      SerialDriver: {}
+      ZynqStrategy: {}
+imports:
+  - zynq_strategy.py

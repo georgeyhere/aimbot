@@ -1,0 +1,34 @@
+# Smoke test for the build tools and the board. The sources are Dutchman's own
+# Zybo example; only this file is ours.
+name = "ps_gpio"
+description = "Zybo Z7-20 smoke test: UART greeting and LED chaser"
+
+[tools]
+vivado = "2026.2"
+vitis = "2026.2"
+
+[device]
+part = "xc7z020clg400-1"
+board_part = "digilentinc.com:zybo-z7-20:part0:1.2"
+
+[repositories]
+boards = ["../../digilent/vivado-boards/new/board_files"]
+
+[sources]
+top = "system_wrapper"
+block_designs = [{ script = "../../dutchman/examples/zybo_demo/ps_gpio/bd/system.tcl", format = "authored" }]
+constraints = ["../../dutchman/examples/zybo_demo/common/constr/zybo_leds.xdc"]
+
+[platform]
+cpu = "ps7_cortexa9_0"
+os = "standalone"
+
+[platform.bsp]
+standalone_stdout = "ps7_uart_1"
+standalone_stdin = "ps7_uart_1"
+
+[apps.uart_hello]
+sources = ["../../dutchman/examples/zybo_demo/ps_gpio/sw/uart_hello/main.c"]
+
+[apps.led_chase]
+sources = ["../../dutchman/examples/zybo_demo/ps_gpio/sw/led_chase/main.c"]
