@@ -24,7 +24,7 @@ hw-test: $(BOARD_PYTHON)
 
 board_interactive = board/board.py --project '$(board_project)' $(call board_option,APP,--app) \
 	$(call board_option,BOARD,--board) $(if $(call board_flag,DEBUG),--debug)
-board_check = -m pytest 'tests/hw/test_$(board_project).py' $(call board_option,APP,-k) \
+board_check = -m pytest 'prj/$(board_project)/tests' $(call board_option,APP,-k) \
 	$(call board_option,BOARD,--lg-env)
 
 $(BOARD_PYTHON):

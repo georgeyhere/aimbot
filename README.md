@@ -18,14 +18,14 @@ git submodule update --init --recursive
 ## Projects
 
 ### `tpg_vdma`
-Hardware design and firmware demonstrating Xilinx VDMA, VTC, and TPG IP with HDMI output via Digilent RGB2DVI IP. Configuration lives in `prj/tpg_vdma/dutchman.toml`.
+Shows colour bars on HDMI at 1280x720, 60 Hz, using the Xilinx TPG, VDMA and VTC IP and Digilent's RGB2DVI IP. The firmware then tests the video path, which makes this the repository's main hardware check. Configuration lives in `prj/tpg_vdma/dutchman.toml`.
 
 ### `ps_gpio`
 Smoke test for the build tools and the board: a serial greeting (`uart_hello`) and an LED chaser (`led_chase`). It builds the Zybo example that ships with Dutchman; only `prj/ps_gpio/dutchman.toml` is ours.
 
 ## Hardware Build (Dutchman)
 
-> **Status:** The Vivado 2026.2 build completes and produces the bitstream and XSA, but timing is not met (WNS `-0.006 ns` in `v_tpg_0`; pulse width `-0.489 ns` on the `rgb2dvi` 600 MHz serial clock). The bitstream and application have been loaded onto a Zybo Z7-20 over JTAG, where the application starts and initializes the VDMA, VTC and TPG. HDMI output has not been tested. Because timing is not met, do not rely on the bitstream beyond bring-up. Check `build/tpg_vdma/route/route_timing.rpt` after routing, because Dutchman's summary does not show pulse-width slack. A full build takes about 10 minutes, with memory use peaking near 12 GB.
+> **Status:** The Vivado 2026.2 build meets timing (WNS `0.216 ns`, pulse width `0.538 ns`), and its self-test passes on a Zybo Z7-20. After changing the hardware, check `build/tpg_vdma/route/route_timing.rpt`, because Dutchman's summary does not show pulse-width slack. A full build takes about 11 minutes, with memory use peaking near 12 GB.
 
 ### 1. Create and source `setup.env`
 
@@ -101,7 +101,7 @@ make build FLOW=all STOP=project    # export the XSA, then build the application
 make build FLOW=sw                  # rebuild the application after editing its source
 ```
 
-On a Zybo Z7-20 it prints a greeting and one success line each for the VDMA, VTC and TPG on the USB serial console (115200 baud), then returns. It does not start video output.
+It starts the video, tests it and prints a report on the USB serial console (115200 baud). See [Example: `tpg_vdma`](#example-tpg_vdma).
 
 ## Running on a board
 
@@ -129,21 +129,34 @@ With the same setup done:
 
 ```bash
 make build FLOW=all          # build the bitstream and application, about 12 minutes
-make hw-test                 # load both and check the console output
-make hw-test INTERACTIVE=1   # load both and show the console
+make hw-test                 # load both and check the self-test report
+make hw-test INTERACTIVE=1   # load both and show the report
 ```
 
-In the interactive console, the application reports each block it initializes:
+The application starts the video and then checks it:
 
 ```text
 app_tpg_vdma_demo is running. Ctrl-C closes the console and leaves it running.
-Hello World app_tpg_vdma_demo!
-VDMA initialized successfully!
-VTC initialized successfully!
-TPG initialized successfully!
+tpg_vdma self-test: 1280x720 at 60 Hz
+[PASS] start: TPG, VDMA and VTC configured
+[PASS] running: timing generator active, 283 frames written to memory
+[PASS] lock: video output unlocked in 0 of 2555030 samples
+[PASS] frame-rate: 59.99 Hz to HDMI
+[PASS] frames: wrong pixels per buffer: 0, 0, 0
+[PASS] vdma-errors: write 0x0, read 0x0
+Self-test finished: 6 of 6 checks passed
 ```
 
-It then returns without starting video, so nothing appears on HDMI. Press Ctrl-C to close the console.
+| Check | Passes when |
+|---|---|
+| `start` | the TPG, VDMA and VTC accept their configuration |
+| `running` | the timing generator is active and frames reach memory |
+| `lock` | the video output stays locked to the timing generator |
+| `frame-rate` | frames leave for HDMI at 60 Hz, within 0.3 Hz |
+| `frames` | every pixel of all three frame buffers is correct |
+| `vdma-errors` | the VDMA reports no errors |
+
+`make hw-test` fails if a check fails, is missing or never finishes. The self-test cannot see the HDMI cable or the display, so connect one and look for the bars after changing the video hardware: white, yellow, cyan, green, magenta, red, blue, black. The video keeps running until the board is reset.
 
 After editing the application in `prj/tpg_vdma/sw/app_tpg_vdma/src/`, rebuild only that and run it again:
 
@@ -178,4 +191,8 @@ The console goes to `build/board/tpg_vdma-console.log`. Follow it from another t
 * While in use, `xsdb` starts a debug server that other machines on the network can reach. Use a trusted network.
 * labgrid comes from [a fork](https://github.com/georgeyhere/labgrid/tree/xsdb-driver) that adds a driver for `xsdb`.
 
-Tests that need no board run with `.venv/bin/python -m pytest`.
+### Adding tests
+
+Each project keeps its hardware tests in `prj/<name>/tests/`, and `make hw-test PROJECT=<name>` runs them. Name the files `test_<name>*.py`, because pytest needs file names that differ between projects. The `start_app` fixture in `conftest.py` loads an application and returns its console. For firmware that tests itself, `board/selftest.py` reads the report format shown above.
+
+Tests that need no board are in `tests/` and run with `.venv/bin/python -m pytest`.
