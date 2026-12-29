@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Load a Dutchman build onto a board and show its console, or debug it.
 
-Normally called through "make hw-run" and "make hw-debug".
+Normally called through "make hw-test INTERACTIVE=1", with DEBUG=1 to debug.
 """
 
 import argparse
@@ -158,7 +158,7 @@ def debug(strategy, build, log_path):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("run", "debug"))
+    parser.add_argument("--debug", action="store_true", help="stop at main and open an xsdb prompt")
     parser.add_argument("--board", default=ROOT / "board" / "zybo.yaml", help="labgrid environment file")
     parser.add_argument("--project")
     parser.add_argument("--app")
@@ -178,11 +178,11 @@ def main(argv=None):
 
         print(f"Loading {build.elf}", file=sys.stderr)
         try:
-            if args.command == "run":
-                run(strategy, build)
-            else:
+            if args.debug:
                 log_dir = Path(args.build_dir or ROOT / "build").resolve() / "board"
                 debug(strategy, build, log_dir / f"{build.project}-console.log")
+            else:
+                run(strategy, build)
         except KeyboardInterrupt:
             print(file=sys.stderr)
         except (StrategyError, NoResourceFoundError, SerialException, subprocess.CalledProcessError) as e:

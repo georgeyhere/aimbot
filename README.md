@@ -114,25 +114,26 @@ On Linux, the board needs AMD's cable udev rules, and your user needs access to 
 Start here with a new board or machine. Connect the Zybo's USB port (`PROG/UART`), switch the board on, and run these from the repository root:
 
 ```bash
-source ./setup.env                          # puts vivado, vitis and xsdb on PATH
-make hw-setup                               # once: install labgrid into .venv
-make build PROJECT=ps_gpio FLOW=all         # about 5 minutes
-make hw-test PROJECT=ps_gpio                # load both applications, check their output
-make hw-run PROJECT=ps_gpio APP=led_chase   # watch the four LEDs light up in turn
+source ./setup.env                                         # puts vivado, vitis and xsdb on PATH
+make hw-setup                                              # once: install labgrid into .venv
+make build PROJECT=ps_gpio FLOW=all                        # about 5 minutes
+make hw-test PROJECT=ps_gpio                               # load both applications, check their output
+make hw-test PROJECT=ps_gpio APP=led_chase INTERACTIVE=1   # watch the four LEDs light up in turn
 ```
 
-`ps_gpio` has two applications, so `hw-run` and `hw-debug` need `APP=uart_hello` or `APP=led_chase`. `hw-test` checks only the console, so look at the board to confirm the LEDs.
+`make hw-test` loads each application, checks its console output and exits. With `INTERACTIVE=1` it loads one application and shows its console until Ctrl-C, so choose with `APP=uart_hello` or `APP=led_chase`. The check covers only the console, so look at the board to confirm the LEDs.
 
 ### Example: `tpg_vdma`
 
 With the same setup done:
 
 ```bash
-make build FLOW=all   # build the bitstream and application, about 12 minutes
-make hw-run           # load both and show the console
+make build FLOW=all          # build the bitstream and application, about 12 minutes
+make hw-test                 # load both and check the console output
+make hw-test INTERACTIVE=1   # load both and show the console
 ```
 
-After the loading messages, the application reports each block it initializes:
+In the interactive console, the application reports each block it initializes:
 
 ```text
 app_tpg_vdma_demo is running. Ctrl-C closes the console and leaves it running.
@@ -148,18 +149,16 @@ After editing the application in `prj/tpg_vdma/sw/app_tpg_vdma/src/`, rebuild on
 
 ```bash
 make build FLOW=sw
-make hw-run
-```
-
-To check the same four lines automatically:
-
-```bash
 make hw-test
 ```
 
 ### Debugging
 
-`make hw-debug` loads both, stops at `main` and opens an `xsdb` prompt:
+Add `DEBUG=1` to stop at `main` and open an `xsdb` prompt:
+
+```bash
+make hw-test INTERACTIVE=1 DEBUG=1
+```
 
 ```text
 xsdb% bt               # show where the processor stopped
@@ -174,7 +173,7 @@ The console goes to `build/board/tpg_vdma-console.log`. Follow it from another t
 
 * `PROJECT=<name>` and `APP=<name>` choose what to load. `BUILD_DIR=<dir>` uses another build root.
 * `BOARD=<file>` selects another board file. `board/zybo.yaml` explains when you need one.
-* `make hw-run` only shows output; it does not send what you type to the application.
+* `INTERACTIVE=1` only shows output; it does not send what you type to the application.
 * Dutchman does not record which hardware an application was built for. After changing the hardware, rebuild both with `FLOW=all`.
 * While in use, `xsdb` starts a debug server that other machines on the network can reach. Use a trusted network.
 * labgrid comes from [a fork](https://github.com/georgeyhere/labgrid/tree/xsdb-driver) that adds a driver for `xsdb`.
