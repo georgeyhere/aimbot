@@ -11,7 +11,7 @@ from labgrid import Environment
 from labgrid.pytestplugin.hooks import LABGRID_ENV_KEY
 from labgrid.strategy import StrategyError
 
-BOARD_FILE = Path(__file__).parent.parent / "board" / "zybo.yaml"
+BOARD_FILE = Path(__file__).parent.parent / "zybo.yaml"
 
 
 class Repo:

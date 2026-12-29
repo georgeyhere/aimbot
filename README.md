@@ -195,4 +195,4 @@ The console goes to `build/board/tpg_vdma-console.log`. Follow it from another t
 
 Each project keeps its hardware tests in `prj/<name>/tests/`, and `make hw-test PROJECT=<name>` runs them. Name the files `test_<name>*.py`, because pytest needs file names that differ between projects. The `start_app` fixture in `conftest.py` loads an application and returns its console. For firmware that tests itself, `board/selftest.py` reads the report format shown above.
 
-Tests that need no board are in `tests/` and run with `.venv/bin/python -m pytest`.
+Tests that need no board are in `board/tests/` and run with `.venv/bin/python -m pytest`.
